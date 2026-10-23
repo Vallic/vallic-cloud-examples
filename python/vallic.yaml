@@ -1,0 +1,65 @@
+# A Flask application under Gunicorn. It serves its own HTTP behind the
+# platform's proxy, which terminates TLS, routes the hostname and compresses
+# responses — there is no nginx in front of it. FastAPI and other ASGI
+# applications differ only in `start`; see README.md.
+#
+# https://docs.vallic.com/framework-python
+# https://docs.vallic.com/stack-python
+# https://docs.vallic.com/configuration
+version: 1
+type: python
+
+runtime:
+  python: '3.14'
+
+services:
+  # The database: the first deploy takes the one named here while the
+  # environment's is still empty, and after that a file naming another is
+  # refused.
+  - postgres: '18'
+  # Outbound mail. Every stack runs the relay; this tells it which provider to
+  # send through, over STARTTLS on 587 — port 25 to the internet is refused on
+  # every machine, so without a relay host mail never leaves. SendGrid shown;
+  # RELAY_PASSWORD is a secret variable in the console. A staging account goes
+  # on that environment's Variables page, under Service settings.
+  - opensmtpd:
+      version: '7.8'
+      environment:
+        RELAY_HOST: smtp.sendgrid.net
+        RELAY_PORT: '587'
+        RELAY_USER: apikey
+
+build:
+  # uv's and pip's download caches are provided. .venv is the runtime, so the
+  # release keeps it; listed here, the next build installs only what uv.lock
+  # changed. --no-editable: an editable install writes the build's path into
+  # the environment, and that path is gone once the build is a release.
+  cache:
+    - .venv
+  steps:
+    - uv sync --locked --no-dev --no-editable
+
+# Everything runs as `python -m …` — the server, deploy steps, cron. `python`
+# is the release's own .venv wherever it runs, while a script such as
+# .venv/bin/gunicorn still names the path it was built in.
+start: python -m gunicorn app:app
+# The default for Python. Gunicorn reads PORT and binds every address on its
+# own; WEB_CONCURRENCY (2) is how many workers it starts.
+port: 8000
+
+deploy:
+  steps:
+    # Flask-Migrate. Runs after the release is live — a build has no database
+    # — and on the first release too, where it creates the schema.
+    - 'python -m flask --app app db upgrade'
+  on_failure: rollback
+
+# Nothing is scheduled for a Python project unless you declare it.
+cron:
+  - name: digest
+    schedule: '0 * * * *'
+    command: 'python -m jobs.digest'
+
+health:
+  path: /healthz
+  timeout: 60

@@ -7,18 +7,20 @@ version: 1
 type: php
 
 runtime:
-  php: '8.4'
+  php: '8.5'
   memory_limit: 256M
 
 services:
-  # Checked, not obeyed: the database has to be the one the environment was
-  # created with. Valkey starts on the next deploy if it is not running yet.
+  # The database: the first deploy takes the one named here while the
+  # environment's is still empty, and after that a file naming another is
+  # refused. Valkey starts on the next deploy if it is not running yet.
   - mariadb: '11.8'
-  - valkey: '8'
+  - valkey: '9.0'
   # Outbound mail. Every stack runs the relay; this tells it which provider to
-  # send through, over STARTTLS on 587 — straight delivery on port 25 is
-  # blocked by most cloud providers, so without a relay host mail never leaves.
-  # SendGrid shown; RELAY_PASSWORD is a secret variable in the console.
+  # send through, over STARTTLS on 587 — port 25 to the internet is refused on
+  # every machine, so without a relay host mail never leaves. SendGrid shown;
+  # RELAY_PASSWORD is a secret variable in the console. A staging account goes
+  # on that environment's Variables page, under Service settings.
   - opensmtpd:
       version: '7.8'
       environment:

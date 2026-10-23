@@ -70,8 +70,14 @@ it reads its settings from the environment and needs nothing here. See
 - **Only the files directories are writable.** Public files are
   `web/sites/default/files`; private files are `private/` beside `web/`. Both
   outlive every release.
-- **The database under `services` must be the environment's own.** A deploy
-  naming another is refused — changing a database is a migration.
+- **The database under `services` is fixed by the first release.** Until then,
+  with nothing restored or synced into it, a deploy switches to the one the
+  file names. After it, a deploy naming another is refused — changing a
+  database with something in it is a migration.
+- **Turn off core's syslog module.** A container has no syslog daemon, so what
+  it logs goes nowhere. Monolog with a rotating file in `/var/log/app`
+  (`VALLIC_LOG_DIR`) is collected with the rest of your logs. See
+  [Logs](https://docs.vallic.com/logs).
 - With Varnish in the stack, see [`../varnish/`](../varnish/) for rules of your
   own.
 

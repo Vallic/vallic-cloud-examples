@@ -1,0 +1,73 @@
+# Rails 8, served by Puma behind the platform's proxy, which terminates TLS,
+# routes the hostname and compresses responses — there is no nginx in front.
+# The database, the secret key base and the hostnames are in the environment
+# under the names Rails already reads.
+#
+# https://docs.vallic.com/framework-rails
+# https://docs.vallic.com/stack-ruby
+# https://docs.vallic.com/configuration
+version: 1
+type: rails
+
+runtime:
+  ruby: '4.0'
+
+services:
+  # The first deploy takes the database named here, or keeps the
+  # environment's where none is; after the first release it is fixed, and a
+  # file naming another one is refused.
+  - postgres: '18'
+  # Outbound mail. Every stack runs the relay; this tells it which provider to
+  # send through, over STARTTLS on 587 — port 25 to the internet is refused on
+  # every machine, so without a relay host mail never leaves. SendGrid shown;
+  # RELAY_PASSWORD is a secret variable in the console. A staging account goes
+  # on that environment's Variables page, under Service settings.
+  - opensmtpd:
+      version: '7.8'
+      environment:
+        RELAY_HOST: smtp.sendgrid.net
+        RELAY_PORT: '587'
+        RELAY_USER: apikey
+
+build:
+  # Bundler installs into vendor/bundle, held to Gemfile.lock and without the
+  # development and test groups, and the release carries it. Listed here, the
+  # next build installs only what the lock changed.
+  cache:
+    - vendor/bundle
+  steps:
+    - name: Gems
+      run: bundle install
+    # Compiled where the build can write, fingerprinted, and served by Rails
+    # from the release. A build has no environment and so no key; the dummy
+    # lets Rails 7.1 and later start without one.
+    - name: Assets
+      run: SECRET_KEY_BASE_DUMMY=1 bin/rails assets:precompile
+
+deploy:
+  steps:
+    # On an empty database it creates the databases in config/database.yml and
+    # loads their schemas and the seeds; after that it migrates. It runs on the
+    # first release too.
+    - 'bin/rails db:prepare'
+  on_failure: rollback
+
+# No `start` and no `port`: the image runs `bundle exec puma -p $PORT` in the
+# release, which reads config/puma.rb, and PORT is 3000.
+
+# Solid Queue, Rails 8's default, supervised, with no port. The recurring
+# tasks in config/recurring.yml run inside it.
+workers:
+  - name: jobs
+    command: 'bin/jobs'
+
+# Rails has no scheduler of its own, and nothing is scheduled by default.
+cron:
+  - name: unattached-uploads
+    schedule: '0 4 * * *'
+    command: "bin/rails runner 'ActiveStorage::Blob.unattached.where(created_at: ..2.days.ago).find_each(&:purge)'"
+
+# Rails 7.1 and later answer here once the application has booted.
+health:
+  path: /up
+  timeout: 60

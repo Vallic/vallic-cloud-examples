@@ -1,6 +1,6 @@
 # Laravel
 
-Laravel 11 or 12. The document root is `public/`.
+Laravel 12 or 13. The document root is `public/`.
 
 Handbook: [Laravel](https://docs.vallic.com/framework-laravel) ·
 [vallic.yaml](https://docs.vallic.com/configuration)
@@ -9,7 +9,7 @@ Handbook: [Laravel](https://docs.vallic.com/framework-laravel) ·
 
 | File | What it does |
 |---|---|
-| `vallic.yaml` | The manifest: PHP, MariaDB and Valkey, Composer and Vite builds, migrations and caches on deploy, a queue worker, the scheduler every minute |
+| `vallic.yaml` | The manifest: PHP, MariaDB and Valkey kept as a store, Composer and Vite builds, migrations and caches on deploy, a queue worker, the scheduler every minute |
 | `bootstrap/app.php` | The platform's variables where `env()` sees them on the command line, compiled config somewhere writable, the edge trusted as a proxy |
 | `app/Console/Commands/Sanitize.php` | `php artisan app:sanitize` — the tables that hold people, scrubbed |
 | `.vallic/commands/sanitization.yml` | Runs it when production's data is copied into staging or development |
@@ -80,6 +80,10 @@ public files directory, so point the `public` disk there:
 - **`trustProxies(at: '*')`** in `bootstrap/app.php` is because the edge is the
   only thing a request arrives from and terminates TLS before it; without it
   Laravel builds `http://` URLs.
+- **Valkey is kept as a store** (`VALKEY_PERSISTENCE: store`), because
+  sessions in it would otherwise go with every restart. A queue moved there
+  (`QUEUE_CONNECTION=redis`) is kept the same way, and both are in the nightly
+  backup. See [Valkey](https://docs.vallic.com/stack-valkey#keeping-its-data).
 
 ## Environment variables
 

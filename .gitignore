@@ -1,19 +1,32 @@
 # What running or checking an example leaves behind. None of it is part of
 # an example.
 
-# Python
+# Python: the environment uv builds, Django's collected static files, and a
+# laptop's SQLite (Rails's too)
 __pycache__/
 *.pyc
+.venv/
+/django/staticfiles/
+*.sqlite3
 
-# Node
+# Node and Bun
 node_modules/
 .next/
+# The static site's build, before and after it becomes public/
+/static/dist/
+/static/public/
 
-# PHP
+# PHP, and Ruby's bundle under vendor/bundle
 vendor/
 
 # Go: the binaries the build writes
 /go/bin/
+
+# Rust: what `cargo install --root .` writes beside the package
+/rust/bin/
+/rust/target/
+/rust/.crates.toml
+/rust/.crates2.json
 
 # Editors and systems
 .idea/

@@ -1,0 +1,49 @@
+# PostgreSQL, as `rails new --database=postgresql` writes it, with production
+# filled in from the environment.
+#
+# Solid Cache, Queue and Cable each keep a database of their own. The
+# environment's user may create databases, and the backup takes every database
+# on the server, so each is named beside the environment's own, from the parts
+# the platform sets. `bin/rails db:prepare` creates them and loads their
+# schemas on the first deploy.
+#
+# The platform also sets DATABASE_URL, which Rails reads over the primary's
+# entry here — the same database, so nothing differs.
+#
+# https://docs.vallic.com/framework-rails#the-database
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+
+development:
+  <<: *default
+  database: app_development
+
+# Warning: The database defined as "test" will be erased and
+# re-generated from your development database when you run "rake".
+# Do not set this db to the same as development or production.
+test:
+  <<: *default
+  database: app_test
+
+production:
+  primary: &primary_production
+    <<: *default
+    host: <%= ENV["DB_HOST"] %>
+    port: <%= ENV["DB_PORT"] %>
+    username: <%= ENV["DB_USER"] %>
+    password: <%= ENV["DB_PASSWORD"] %>
+    database: <%= ENV["DB_NAME"] %>
+  cache:
+    <<: *primary_production
+    database: <%= ENV["DB_NAME"] %>_cache
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *primary_production
+    database: <%= ENV["DB_NAME"] %>_queue
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *primary_production
+    database: <%= ENV["DB_NAME"] %>_cable
+    migrations_paths: db/cable_migrate

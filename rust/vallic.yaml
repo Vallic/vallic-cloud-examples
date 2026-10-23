@@ -1,0 +1,57 @@
+# A Rust binary that serves its own HTTP behind the platform's proxy, which
+# terminates TLS, routes the hostname and compresses responses.
+#
+# It is built in the Rust image and runs in a slim one with no Rust in it, so
+# deploy steps, cron, workers and `vallic ssh` have the binary and no cargo.
+#
+# https://docs.vallic.com/stack-rust
+# https://docs.vallic.com/framework-node#rust
+# https://docs.vallic.com/configuration
+version: 1
+type: rust
+
+runtime:
+  rust: '1.99'
+
+services:
+  # The database: the first deploy takes the one named here while the
+  # environment's is still empty, and after that a file naming another is
+  # refused.
+  - postgres: '18'
+  # Outbound mail. Every stack runs the relay; this tells it which provider to
+  # send through, over STARTTLS on 587 — port 25 to the internet is refused on
+  # every machine, so without a relay host mail never leaves. SendGrid shown;
+  # RELAY_PASSWORD is a secret variable in the console. A staging account goes
+  # on that environment's Variables page, under Service settings.
+  - opensmtpd:
+      version: '7.8'
+      environment:
+        RELAY_HOST: smtp.sendgrid.net
+        RELAY_PORT: '587'
+        RELAY_USER: apikey
+
+build:
+  # Nothing under `cache`: cargo's registry and its build directory are kept
+  # between builds for you, outside the checkout. `target` listed here would
+  # be copied into every release. --locked builds what Cargo.lock says.
+  steps:
+    - cargo install --locked --path . --root .
+
+# The image's default: `cargo install --root .` puts a package named `server`
+# at bin/server. Written here so the file says what runs; a package named
+# anything else needs `start: bin/<name>`.
+start: bin/server
+# The default for Rust. Setting it moves both the PORT your app is given and
+# the port the platform reaches.
+port: 8080
+
+deploy:
+  steps:
+    # The binary, with migrations compiled into it — not cargo, which the
+    # machine does not have.
+    - 'bin/server migrate'
+  on_failure: rollback
+
+health:
+  path: /healthz
+  timeout: 60

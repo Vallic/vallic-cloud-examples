@@ -2,7 +2,7 @@
 
 A Go binary that serves its own HTTP.
 
-Handbook: [Node and Go](https://docs.vallic.com/framework-node) ·
+Handbook: [Node, Go and Rust](https://docs.vallic.com/framework-node) ·
 [Go](https://docs.vallic.com/stack-golang) ·
 [vallic.yaml](https://docs.vallic.com/configuration)
 
@@ -10,7 +10,7 @@ Handbook: [Node and Go](https://docs.vallic.com/framework-node) ·
 
 | File | What it does |
 |---|---|
-| `vallic.yaml` | The manifest: Go and PostgreSQL, two binaries built, `start` (required for Go) and `port`, a health check |
+| `vallic.yaml` | The manifest: Go and PostgreSQL, two binaries built, `start` and `port`, a health check |
 | `go.mod`, `go.sum` | The module, with `pgx` for PostgreSQL |
 | `cmd/server/main.go` | A server on `PORT`, every interface, a health check that asks the database, a clean shutdown |
 | `cmd/sanitize/main.go` | Scrubs the tables that hold people |
@@ -21,8 +21,14 @@ dependencies. The build verifies modules against it.
 
 ## Notes
 
-- **`start` is required for Go.** The image is the upstream Go image with no
-  default worth running.
+- **`start` defaults to `bin/server`**, run in the release. A binary called
+  anything else needs `start`: with nothing at `bin/server`, the container
+  starts and immediately exits.
+- **The machine that runs it has no Go.** The build runs in the official Go
+  image; the binary runs in a slim Debian image about a tenth of the size, with
+  `bash`, `rsync` and CA certificates. Deploy steps, cron, workers and `vallic
+  ssh` run what you built — `bin/server migrate`, `bin/sanitize` — rather than
+  `go run`.
 - **The release is the binary.** Nothing to prune and usually nothing to run
   at deploy time. If your schema needs migrating, a `deploy` step running your
   own migration tool is the place for it.

@@ -1,0 +1,50 @@
+# A Node.js project run by Bun: `bun:` under runtime, in place of `node:`,
+# runs Bun as the runtime and the package manager, and Node does not run at
+# all. The type stays nodejs. Bun.serve is its own web server, behind the
+# platform's proxy, which terminates TLS, routes the hostname and compresses
+# responses.
+#
+# https://docs.vallic.com/stack-bun
+# https://docs.vallic.com/framework-node#on-bun
+# https://docs.vallic.com/configuration
+version: 1
+type: nodejs
+
+runtime:
+  bun: '1.4'
+
+services:
+  # The database: the first deploy takes the one named here while the
+  # environment's is still empty, and after that a file naming another is
+  # refused. Bun.sql finds it at DATABASE_URL on its own.
+  - postgres: '18'
+  # Outbound mail. Every stack runs the relay; this tells it which provider to
+  # send through, over STARTTLS on 587 — port 25 to the internet is refused on
+  # every machine, so without a relay host mail never leaves. SendGrid shown;
+  # RELAY_PASSWORD is a secret variable in the console. A staging account goes
+  # on that environment's Variables page, under Service settings.
+  - opensmtpd:
+      version: '7.8'
+      environment:
+        RELAY_HOST: smtp.sendgrid.net
+        RELAY_PORT: '587'
+        RELAY_USER: apikey
+
+# No build. Bun's own APIs and nothing else: no dependencies, so no lockfile
+# and nothing to install, and Bun runs the TypeScript as it is. A project with
+# dependencies installs them here — see README.md.
+
+# Left out, it is `bun run start`. Written here so the file says what runs.
+start: bun src/server.ts
+# The default for a Node.js project. Bun.serve listens on PORT when it is
+# given no port.
+port: 3000
+
+deploy:
+  steps:
+    - 'bun run migrate'
+  on_failure: rollback
+
+health:
+  path: /healthz
+  timeout: 60

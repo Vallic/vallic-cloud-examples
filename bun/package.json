@@ -1,0 +1,10 @@
+{
+  "name": "vallic-cloud-bun-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun src/server.ts",
+    "migrate": "bun src/migrate.ts",
+    "sanitize": "bun src/sanitize.ts"
+  }
+}

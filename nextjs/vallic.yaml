@@ -7,16 +7,18 @@ version: 1
 type: nodejs
 
 runtime:
-  node: '24'
+  node: '26'
 
 services:
-  # Checked, not obeyed: the database has to be the one the environment was
-  # created with.
+  # The database: the first deploy takes the one named here while the
+  # environment's is still empty, and after that a file naming another is
+  # refused.
   - postgres: '18'
   # Outbound mail. Every stack runs the relay; this tells it which provider to
-  # send through, over STARTTLS on 587 — straight delivery on port 25 is
-  # blocked by most cloud providers, so without a relay host mail never leaves.
-  # SendGrid shown; RELAY_PASSWORD is a secret variable in the console.
+  # send through, over STARTTLS on 587 — port 25 to the internet is refused on
+  # every machine, so without a relay host mail never leaves. SendGrid shown;
+  # RELAY_PASSWORD is a secret variable in the console. A staging account goes
+  # on that environment's Variables page, under Service settings.
   - opensmtpd:
       version: '7.8'
       environment:

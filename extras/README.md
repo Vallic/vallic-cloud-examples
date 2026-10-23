@@ -62,7 +62,7 @@ The first word of a volume says what it is, and there is no default:
   production deploy without its extra is refused.
 - **Published images only** — `build:` is not supported. Build in CI, push to a
   registry, name the tag. A private registry's login goes on the project's
-  Configuration page, under Other → Registry logins.
+  Configuration page, under Additional settings → Registry logins.
 - **Credentials by name** under `extra.<slot>.env.required`, values in the
   console — never in the compose file, which is in your repository.
 - **Memory is divided** between the services in the file; CPU is shared. Size

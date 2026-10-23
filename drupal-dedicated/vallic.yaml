@@ -13,19 +13,20 @@ version: 1
 type: drupal
 
 runtime:
-  php: '8.4'
+  php: '8.5'
   # Clamped to what the plan was sold; 1024M needs 8 GB web servers.
   memory_limit: 1024M
 
 services:
-  # Checked, not obeyed: the database has to be the one the environment was
-  # created with. Each of the others starts on the next deploy if it is not
+  # The database: the first deploy takes the one named here while the
+  # environment's is still empty, and after that a file naming another is
+  # refused. Each of the others starts on the next deploy if it is not
   # running — on Dedicated, on the machine bought for it.
   - mariadb: '11.8'
   # The cache. settings.vallic.php moves Drupal's cache bins here.
   - redis: '8.6'
   - solr:
-      version: '9'
+      version: '10'
       environment:
         SOLR_HEAP: 2g
   # The message broker the queue workers below consume.
@@ -36,11 +37,12 @@ services:
       environment:
         VARNISHD_PARAM_DEFAULT_TTL: '300'
   # Only for the theme build; nothing of it runs beside the site.
-  - node: '24'
+  - node: '26'
   # Outbound mail. Every stack runs the relay; this tells it which provider to
-  # send through, over STARTTLS on 587 — straight delivery on port 25 is
-  # blocked by most cloud providers, so without a relay host mail never leaves.
-  # SendGrid shown; RELAY_PASSWORD is a secret variable in the console.
+  # send through, over STARTTLS on 587 — port 25 to the internet is refused on
+  # every machine, so without a relay host mail never leaves. SendGrid shown;
+  # RELAY_PASSWORD is a secret variable in the console. A staging account goes
+  # on that environment's Variables page, under Service settings.
   - opensmtpd:
       version: '7.8'
       environment:

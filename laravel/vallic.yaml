@@ -1,4 +1,4 @@
-# Laravel 11 or 12. The document root is public/.
+# Laravel 12 or 13. The document root is public/.
 #
 # https://docs.vallic.com/framework-laravel
 # https://docs.vallic.com/configuration
@@ -6,19 +6,28 @@ version: 1
 type: laravel
 
 runtime:
-  php: '8.4'
+  php: '8.5'
 
 services:
-  # Checked, not obeyed: the database has to be the one the environment was
-  # created with. Valkey and Node start on the next deploy if not running yet.
+  # The database: the first deploy takes the one named here while the
+  # environment's is still empty, and after that a file naming another is
+  # refused. Valkey and Node start on the next deploy if not running yet.
   - mariadb: '11.8'
-  - valkey: '8'
+  # Kept on disk: with sessions in it (SESSION_DRIVER=redis, see README.md), a
+  # restart — every change to the stack is one — would otherwise sign
+  # everybody out. As a store it is in the nightly backup, and when it is full
+  # it refuses writes rather than evicting, for the cache beside them too.
+  - valkey:
+      version: '9.0'
+      environment:
+        VALKEY_PERSISTENCE: store
   # Only for the asset build below; nothing of it runs beside the site.
-  - node: '24'
+  - node: '26'
   # Outbound mail. Every stack runs the relay; this tells it which provider to
-  # send through, over STARTTLS on 587 — straight delivery on port 25 is
-  # blocked by most cloud providers, so without a relay host mail never leaves.
-  # SendGrid shown; RELAY_PASSWORD is a secret variable in the console.
+  # send through, over STARTTLS on 587 — port 25 to the internet is refused on
+  # every machine, so without a relay host mail never leaves. SendGrid shown;
+  # RELAY_PASSWORD is a secret variable in the console. A staging account goes
+  # on that environment's Variables page, under Service settings.
   - opensmtpd:
       version: '7.8'
       environment:

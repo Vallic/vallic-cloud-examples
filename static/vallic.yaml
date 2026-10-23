@@ -1,0 +1,54 @@
+# A static site: the files a build writes, served by nginx from public/ with
+# nothing running behind it — no PHP, no server of your own, no database.
+# This one is a single-page application built with Vite; a site of pages from
+# Astro, Hugo or Eleventy differs in two lines, see README.md.
+#
+# https://docs.vallic.com/stack-static
+# https://docs.vallic.com/configuration
+version: 1
+type: static
+
+runtime:
+  # A static site's runtime is its server: the nginx that serves it.
+  nginx: '1.31'
+
+services:
+  # Only for the build; nothing of it runs beside the site.
+  - node: '26'
+  # The server's own settings. The application routes in the browser, so
+  # every path that is not a file loads index.html and answers 200, and the
+  # router draws the page. Without it a path with no file is a 404 — your own
+  # public/404.html where there is one. Keep the version the same as
+  # runtime.nginx.
+  - static:
+      version: '1.31'
+      environment:
+        NGINX_HTML_FALLBACK: index.html
+
+build:
+  # Whatever is in the checkout when the build ends is the release, copied to
+  # every machine. Nothing in it runs node_modules, so it goes, and nothing is
+  # cached: npm's downloads are kept between builds for you. Vite writes
+  # dist/ — with its own public/ copied in — and dist/ becomes what is served.
+  steps:
+    - name: Site
+      image: node
+      run: npm ci && npm run build && rm -rf public && mv dist public && rm -rf node_modules
+
+# No `start` and no `port`: nginx is the server, on its own port.
+
+deploy:
+  steps:
+    # The CDN, where the project has one, emptied once the new files are live.
+    # Run in nginx's container, which has sh and curl. Without a CDN the
+    # variables are absent, and the step does nothing.
+    - >-
+      [ -z "$VALLIC_CDN_PURGE_SOCKET" ] ||
+      curl -fsS --unix-socket "$VALLIC_CDN_PURGE_SOCKET"
+      -H "Authorization: Bearer $VALLIC_CDN_PURGE_TOKEN"
+      -H 'Content-Type: application/json'
+      -d '{"scope": "all"}' "$VALLIC_CDN_PURGE_URL"
+
+health:
+  path: /
+  timeout: 60

@@ -2,14 +2,14 @@
 
 An Express 5 application serving its own HTTP, with sessions in Valkey.
 
-Handbook: [Node and Go](https://docs.vallic.com/framework-node) ·
+Handbook: [Node, Go and Rust](https://docs.vallic.com/framework-node) ·
 [vallic.yaml](https://docs.vallic.com/configuration)
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `vallic.yaml` | The manifest: Node, PostgreSQL and Valkey, the npm build, `start` and `port`, a migration on deploy, a health check, `SESSION_SECRET` required |
+| `vallic.yaml` | The manifest: Node, PostgreSQL and Valkey kept as a store, the npm build, `start` and `port`, a migration on deploy, a health check, `SESSION_SECRET` required |
 | `package.json` | Express, `express-session` with `connect-redis`, `pg`; `start`, `migrate` and `sanitize` scripts |
 | `src/server.js` | The proxy trusted, sessions in Valkey, a health check that asks the database, `PORT` on every interface |
 | `src/sanitize.js` | Scrubs the tables that hold people |
@@ -25,6 +25,15 @@ Handbook: [Node and Go](https://docs.vallic.com/framework-node) ·
 - **Sessions in Valkey.** `express-session`'s default store is the process's
   memory: lost on every deploy, and missing on the next request whenever the
   environment has more than one web server.
+- **Valkey as a store.** Valkey keeps nothing on disk by default, so a restart
+  would sign everybody out. `VALKEY_PERSISTENCE: store` in `vallic.yaml` keeps
+  every write, puts it in the nightly backup, and refuses new writes when full
+  rather than evicting a session. See
+  [Valkey](https://docs.vallic.com/stack-valkey#keeping-its-data).
+- **npm is 12** in the image. A dependency's install scripts run only where
+  `package.json` allows them — `npm install-scripts approve`, run where you
+  develop, writes the approvals. See
+  [npm 12](https://docs.vallic.com/stack-node#npm-12).
 - **Set `SESSION_SECRET`** as a secret variable in the console. `vallic.yaml`
   lists it under `env.required`, so a deploy without it is refused rather than
   starting with a guessable secret.

@@ -31,7 +31,7 @@ service on a machine of its own, so this manifest expects:
 |---|---|
 | Load balancer | Always there on Dedicated |
 | Web servers × 2 or more | The site. Two is the minimum, so the tier survives losing one |
-| Database | MariaDB, backed up every four hours |
+| Database | MariaDB, backed up nightly — every four hours is an add-on on production |
 | Cache | Redis |
 | Search | Solr — without it the deploy is refused: *has no search machine to run it on* |
 | Broker | RabbitMQ |
@@ -58,7 +58,9 @@ after it:
   production; CSS and JS aggregation only in production; `stage_file_proxy`
   fetching production's images on staging and development.
 - **Solr** — the server's host and login, through `search_api_solr`'s
-  basic-auth connector.
+  basic-auth connector. Solr 10 needs `search_api_solr` 4.4 or later, which
+  ships its configset. An environment moving up from Solr 9 rebuilds its
+  index afterwards: `drush search-api:reindex`, then `drush search-api:index`.
 - **Vinyl Cache (Varnish)** — the purger's host and port. Replace
   `YOUR_PURGER_ID` with your purger's id.
 - **RabbitMQ** — the `rabbitmq` module's connection, and the `acme_import`

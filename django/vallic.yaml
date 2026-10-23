@@ -1,0 +1,69 @@
+# Django, served by Gunicorn behind the platform's proxy, which terminates TLS,
+# routes the hostname and compresses responses — there is no nginx in front.
+# mysite/vallic_settings.py reads what the platform hands it.
+#
+# https://docs.vallic.com/framework-django
+# https://docs.vallic.com/configuration
+version: 1
+type: django
+
+runtime:
+  python: '3.14'
+
+services:
+  # The database a new Django project starts on. The first deploy takes the one
+  # named here, or keeps the environment's where none is; after the first
+  # release it is fixed, and a file naming the other one is refused.
+  - postgres: '18'
+  # The cache in database 0, and Celery's broker in database 1.
+  - valkey: '9.0'
+  # Outbound mail. Every stack runs the relay; this tells it which provider to
+  # send through, over STARTTLS on 587 — port 25 to the internet is refused on
+  # every machine, so without a relay host mail never leaves. SendGrid shown;
+  # RELAY_PASSWORD is a secret variable in the console. A staging account goes
+  # on that environment's Variables page, under Service settings.
+  - opensmtpd:
+      version: '7.8'
+      environment:
+        RELAY_HOST: smtp.sendgrid.net
+        RELAY_PORT: '587'
+        RELAY_USER: apikey
+
+build:
+  # uv's and pip's download caches are provided. .venv is the runtime, so the
+  # release keeps it; listed here, the next build installs only what uv.lock
+  # changed.
+  cache:
+    - .venv
+  steps:
+    - name: Dependencies
+      run: uv sync --locked --no-dev --no-editable
+    # Collected where the build can write, and served by WhiteNoise from the
+    # release. A build has no environment: settings.py keeps a development
+    # SECRET_KEY for this, and vallic_settings steps aside.
+    - name: Static files
+      run: python manage.py collectstatic --noinput
+
+deploy:
+  steps:
+    # On the first release too: on an empty database it is what creates the
+    # schema.
+    - 'python manage.py migrate --noinput'
+  on_failure: rollback
+
+# Python's default is `python -m gunicorn`, which reads gunicorn.conf.py; this
+# names the application instead. Gunicorn listens on PORT, 8000.
+start: python -m gunicorn mysite.wsgi
+
+# Celery, with its scheduler (beat) inside the worker, keeping its schedule
+# where it can write. One copy: two would each send every scheduled task.
+workers:
+  - name: celery
+    command: 'python -m celery -A mysite worker -B --schedule-filename $VALLIC_PRIVATE_DIR/celerybeat-schedule --loglevel=INFO'
+
+# No cron: the platform runs `python manage.py clearsessions` every night at
+# 03:00. Declaring any job replaces that, so name it again beside your own.
+
+health:
+  path: /healthz
+  timeout: 60

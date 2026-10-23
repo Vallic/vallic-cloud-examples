@@ -3,7 +3,7 @@
 A Next.js application served by `next start`.
 
 Handbook: [Node.js](https://docs.vallic.com/stack-nodejs) ·
-[Node and Go](https://docs.vallic.com/framework-node) ·
+[Node, Go and Rust](https://docs.vallic.com/framework-node) ·
 [vallic.yaml](https://docs.vallic.com/configuration)
 
 ## Files
@@ -38,6 +38,11 @@ tool.
   `VALLIC_PRIVATE_DIR` or a declared mount.
 - **With more than one web server**, Next.js's own cache is per process. Each
   machine fills its own; that is correct, only less efficient.
+- **npm is 12** in the image, whichever Node line runs. A dependency's install
+  scripts run only where `package.json` allows them — `npm install-scripts
+  approve`, run where you develop, writes the approvals; commit them. `npx -y
+  npm@11 ci` installs with npm 11. See
+  [npm 12](https://docs.vallic.com/stack-node#npm-12).
 
 ## Environment variables
 

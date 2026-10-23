@@ -10,7 +10,7 @@ Handbook: [Symfony](https://docs.vallic.com/framework-symfony) ·
 
 | File | What it does |
 |---|---|
-| `vallic.yaml` | The manifest: PHP, PostgreSQL and Valkey, Composer and Encore builds, Doctrine migrations and the cache on deploy, a Messenger worker, an uploads mount |
+| `vallic.yaml` | The manifest: PHP, PostgreSQL and Valkey kept as a store, Composer and Encore builds, Doctrine migrations and the cache on deploy, a Messenger worker, an uploads mount |
 | `src/Kernel.php` | Cache and logs in `VALLIC_PRIVATE_DIR`, since the release is read-only |
 | `config/packages/framework.yaml` | The secret from `VALLIC_ENTROPY`, the edge as a trusted proxy, sessions in Valkey |
 | `.vallic/commands/sanitization.yml` | Scrubs the tables that hold people when production's data is copied into staging or development |
@@ -29,6 +29,10 @@ Handbook: [Symfony](https://docs.vallic.com/framework-symfony) ·
   worker, or declare `cron` jobs in `vallic.yaml`.
 - **`dbal:run-sql`** in the sanitisation file needs DoctrineBundle, which a
   Doctrine project already has.
+- **Valkey is kept as a store** (`VALKEY_PERSISTENCE: store`), because the
+  sessions in it would otherwise go with every restart. A Messenger transport
+  on Redis is kept the same way, and both are in the nightly backup. See
+  [Valkey](https://docs.vallic.com/stack-valkey#keeping-its-data).
 
 ## Environment variables
 

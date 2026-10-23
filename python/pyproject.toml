@@ -1,0 +1,13 @@
+[project]
+name = "vallic-cloud-python-example"
+version = "1.0.0"
+requires-python = ">=3.14"
+dependencies = [
+    "flask>=3.1",
+    "flask-migrate>=4.1",
+    "flask-sqlalchemy>=3.1",
+    "gunicorn>=23",
+    "psycopg[binary]>=3.2",
+    # 2.1 is where postgresql:// means psycopg 3 rather than psycopg2.
+    "sqlalchemy>=2.1",
+]

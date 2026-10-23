@@ -2,8 +2,9 @@
 
 Rules of your own for the Varnish cache, beside any stack that runs it.
 Varnish caches whole responses in front of your site — nginx for a PHP
-application, the application itself for Node.js or Go — so a hit never reaches
-it.
+application, the application itself for Node.js, Go, Python, Ruby or Rust —
+so a hit never reaches it. A static site is not offered it: its nginx serves
+files as fast as a cache would.
 
 Handbook: [Vinyl Cache (Varnish)](https://docs.vallic.com/stack-vinyl) ·
 [vallic.yaml](https://docs.vallic.com/configuration#services)
@@ -39,6 +40,15 @@ Copy only the files you need. A file you leave out adds nothing.
 
 On another stack, take the `vinyl` entry under `services` into your own
 manifest.
+
+## Versions
+
+`8.0` is what a stack gets unless it names another, and it has had its last
+release; `9.1` is Vinyl Cache's current line. Vinyl Cache 9 changed parts of
+VCL, so a rule written for 8.0 may not compile on 9.1 — try the move on a
+preview environment first. Where 9.1 refuses your rules, the move is not made:
+the environment keeps running 8.0, and **Cache rules** on its Resources tab
+says what the compiler said. The cache starts empty on the new version.
 
 ## Purging from your application
 

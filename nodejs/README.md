@@ -3,7 +3,7 @@
 Any Node.js application that serves its own HTTP. For the two most common
 frameworks see [`../nextjs/`](../nextjs/) and [`../express/`](../express/).
 
-Handbook: [Node and Go](https://docs.vallic.com/framework-node) ·
+Handbook: [Node, Go and Rust](https://docs.vallic.com/framework-node) ·
 [Node.js](https://docs.vallic.com/stack-nodejs) ·
 [vallic.yaml](https://docs.vallic.com/configuration)
 
@@ -31,6 +31,17 @@ Handbook: [Node and Go](https://docs.vallic.com/framework-node) ·
 - **The release is read-only.** Write what you keep under `VALLIC_PRIVATE_DIR`,
   or declare a directory under `mounts`. There is no public files directory —
   nginx is not in front of you, so what is served from where is your call.
+- **nginx in front, if you ask for it.** `- nginx: '1.31'` under `services`
+  puts it there: a file in the release's `public/` is served from disk without
+  reaching your process, and every other path goes on to it, WebSockets
+  included. See [Nginx](https://docs.vallic.com/stack-nginx#in-front-of-an-application).
+- **npm is 12** in the image, whichever Node line runs. A dependency's install
+  scripts run only where `package.json` allows them — `npm install-scripts
+  approve`, run where you develop, writes the approvals; commit them — and a
+  git or URL dependency only where `.npmrc` does. `npx -y npm@11 ci` installs
+  with npm 11. See [npm 12](https://docs.vallic.com/stack-node#npm-12).
+- **On Bun instead of Node** it is one line, `bun:` under `runtime`; see
+  [`../bun/`](../bun/).
 - **stdout and stderr are collected** without anything set up. See
   [Logs](https://docs.vallic.com/logs).
 - **More than one web server:** anything kept in a process's memory —

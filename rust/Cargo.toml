@@ -1,0 +1,16 @@
+[package]
+# The image starts bin/server, and `cargo install --root .` names the binary
+# after the package — so `server` needs no `start` in vallic.yaml.
+name = "server"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+axum = "0.8"
+# No TLS: the database is on the environment's private network.
+sqlx = { version = "0.9", default-features = false, features = ["macros", "migrate", "postgres", "runtime-tokio"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal"] }
+
+[profile.release]
+strip = true
